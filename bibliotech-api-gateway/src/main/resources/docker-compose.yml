@@ -1,0 +1,134 @@
+version: '3.8'
+
+services:
+  # Eureka Server - Service Registry
+  eureka:
+    build:
+      context: ./bibliotech-eureka-server
+      dockerfile: Dockerfile
+    container_name: bibliotech-eureka
+    ports:
+      - "8761:8761"
+    networks:
+      - bibliotech-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8761/"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+
+  # MySQL Database
+  mysql:
+    image: mysql:8.0
+    container_name: bibliotech-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: Spiderman@15
+      MYSQL_DATABASE: mydb
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks:
+      - bibliotech-network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-pSpiderman@15"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Book Service
+  book-service:
+    build:
+      context: ./bibliotech-book-service
+      dockerfile: Dockerfile
+    container_name: bibliotech-book
+    ports:
+      - "8081:8081"
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+    depends_on:
+      eureka:
+        condition: service_healthy
+      mysql:
+        condition: service_healthy
+    networks:
+      - bibliotech-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8081/actuator/health"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+
+  # Fine Service
+  fine-service:
+    build:
+      context: ./bibliotech-fine-service
+      dockerfile: Dockerfile
+    container_name: bibliotech-fine
+    ports:
+      - "8082:8082"
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+    depends_on:
+      eureka:
+        condition: service_healthy
+      mysql:
+        condition: service_healthy
+    networks:
+      - bibliotech-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8082/actuator/health"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+
+  # Rental Service
+  rental-service:
+    build:
+      context: ./bibliotech-rental-service
+      dockerfile: Dockerfile
+    container_name: bibliotech-rental
+    ports:
+      - "8083:8083"
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+    depends_on:
+      eureka:
+        condition: service_healthy
+      mysql:
+        condition: service_healthy
+    networks:
+      - bibliotech-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8083/actuator/health"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+
+  # API Gateway
+  api-gateway:
+    build:
+      context: ./bibliotech-api-gateway
+      dockerfile: Dockerfile
+    container_name: bibliotech-gateway
+    ports:
+      - "8080:8080"
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+    depends_on:
+      - eureka
+    networks:
+      - bibliotech-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+
+networks:
+  bibliotech-network:
+    driver: bridge
+
+volumes:
+  mysql_data:
+    driver: local

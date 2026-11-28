@@ -1,0 +1,49 @@
+spring:
+  application:
+    name: bibliotech-api-gateway
+  cloud:
+    gateway:
+      routes:
+        - id: book-service
+          uri: lb://bibliotech-book-service
+          predicates:
+            - Path=/books/**
+        - id: fine-service
+          uri: lb://bibliotech-fine-service
+          predicates:
+            - Path=/fines/**
+        - id: rental-service
+          uri: lb://bibliotech-rental-service
+          predicates:
+            - Path=/rentals/**
+
+server:
+  port: 8080
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://eureka:8761/eureka/
+    register-with-eureka: true
+    fetch-registry: true
+  instance:
+    prefer-ip-address: true
+
+    ms1-1:
+      build:
+        context: C:/Users/Lenovo/OneDrive/Documents/sopproject/Bibliotech-library-microservices/MS1.1/MS1.1
+        dockerfile: Dockerfile
+      container_name: bibliotech-ms11
+      ports:
+        - "8080:8080"
+      environment:
+        - SPRING_PROFILES_ACTIVE=docker
+      depends_on:
+        - eureka
+      networks:
+        - bibliotech-network
+      healthcheck:
+        test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
+        interval: 60s
+        timeout: 10s
+        retries: 3

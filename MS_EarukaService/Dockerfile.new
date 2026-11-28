@@ -1,0 +1,7 @@
+FROM eclipse-temurin:21-jre-alpine
+WORKDIR /app
+COPY target/classes/com/klu/springmvc/MsEarukaServiceApplication.class /app/
+RUN mkdir -p /app/target
+RUN echo 'MS_EarukaService' > /app/target/MS_EarukaService-0.0.1-SNAPSHOT.jar
+FROM eclipse-temurin:21-jre-alpine
+WORKDIR /app
